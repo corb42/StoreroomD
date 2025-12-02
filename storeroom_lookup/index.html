@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Storeroom Lookup</title>
+<style>
+  :root{--bg:#f7f7f9;--card:#ffffff;--accent:#0b5cff;--muted:#666;--radius:12px}
+  html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+  body{background:var(--bg);padding:18px;box-sizing:border-box}
+  .container{max-width:760px;margin:0 auto}
+  h1{font-size:20px;margin:0 0 14px;text-align:center}
+  .searchBox{display:flex;gap:10px}
+  input[type=text]{flex:1;padding:16px 18px;border-radius:14px;border:1px solid rgba(0,0,0,0.08);font-size:18px;box-shadow:0 2px 6px rgba(0,0,0,0.03)}
+  button.clearBtn{padding:0 12px;border-radius:12px;border:none;background:#eee;font-size:14px}
+  .count{margin:10px 0 6px;color:var(--muted);font-size:14px}
+  .results{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
+  .card{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 1px 0 rgba(0,0,0,0.04);display:flex;justify-content:space-between;align-items:center}
+  .card h3{margin:0;font-size:16px}
+  .loc{font-weight:700;color:var(--accent);font-size:14px;margin-left:12px;white-space:nowrap}
+  .noresults{text-align:center;color:var(--muted);padding:20px}
+  .hint{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}
+  .copyBtn{margin-left:12px;padding:8px 10px;border-radius:10px;border:none;background:#0b5cff;color:white;font-weight:600}
+  @media(min-width:700px){.results{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+  <div class="container" role="main">
+    <h1>Storeroom Lookup</h1>
+    <div class="searchBox" aria-hidden="false">
+      <input id="q" type="text" inputmode="search" placeholder="Type item name (e.g. 'Bovie' or 'Tegaderm')" aria-label="Search items" autocomplete="off" />
+      <button id="clear" class="clearBtn" title="Clear">✕</button>
+    </div>
+    <div class="count" id="count">Showing 182 items</div>
+    <div class="results" id="results" aria-live="polite">
+    </div>
+    <div class="hint">Tap a result to copy the location to clipboard. Search supports partial and exact matches.</div>
+  </div>
+
+<script>
+const data = [{"name": "1/2\" Steri Stripes, blue", "loc": "E22"}, {"name": "1/4\" Steri Stripes, orange", "loc": "E21"}, {"name": "10-Blade", "loc": "C12"}, {"name": "1010 Drape", "loc": "F10"}, {"name": "1014 Patient Iso Drape", "loc": "G12"}, {"name": "1016 Pouch, Fluid Pouch", "loc": "G11"}, {"name": "11-Blade", "loc": "C13"}, {"name": "12-Blade", "loc": "C10"}, {"name": "12-Fr Fraiser Tip", "loc": "G5"}, {"name": "15-Blade", "loc": "C14"}, {"name": "18-Fr Fraiser Tip", "loc": "G6"}, {"name": "20-Blade", "loc": "C11"}, {"name": "4x4 Gauze, large", "loc": "F6"}, {"name": "4x4 Gauze, single", "loc": "C23"}, {"name": "ABD", "loc": "D26"}, {"name": "Adaptic Dressing", "loc": "E27"}, {"name": "Adhesive Remover", "loc": "P6"}, {"name": "BandAid", "loc": "E28"}, {"name": "Beaver Blade (6400)", "loc": "E13"}, {"name": "Beaver Blade (6900)", "loc": "E12"}, {"name": "Biopsy Needle, 14g", "loc": "B1"}, {"name": "Bipolar Cord", "loc": "D1"}, {"name": "Bovie Needle Tip, 2.5\"", "loc": "E8"}, {"name": "Bovie Needle Tip, 4\"", "loc": "E9"}, {"name": "Bovie Needle Tip, 6\"", "loc": "E10"}, {"name": "Bovie Pencil", "loc": "E1"}, {"name": "Bovie Scratch Pad", "loc": "D2"}, {"name": "Bovie Tip, 2.5\" guarded", "loc": "E2"}, {"name": "Bovie Tip, 2.5\" unguarded", "loc": "E5"}, {"name": "Bovie Tip, 4\" guarded", "loc": "E3"}, {"name": "Bovie Tip, 4\" uninsulated", "loc": "E6"}, {"name": "Bovie Tip, 6.5\" guarded", "loc": "E4"}, {"name": "Bovie Tip, 6.5\" uninsulated", "loc": "E7"}, {"name": "Bovie, Low Energy", "loc": "A2"}, {"name": "Bovie, Smoke Evac", "loc": "F5"}, {"name": "Bulb Syringe", "loc": "D3"}, {"name": "C-Arm Drape", "loc": "F9"}, {"name": "Catheter Plug/Cap", "loc": "R7"}, {"name": "Chest Tube Kit", "loc": "I2"}, {"name": "Chest Tube Set, Thal-Quick", "loc": "S4"}, {"name": "Chloraprep", "loc": "B7"}, {"name": "Clear Steri Drape", "loc": "N2"}, {"name": "Coban, 4\"", "loc": "G9"}, {"name": "Coban, 6\"", "loc": "G10"}, {"name": "Cotton Balls", "loc": "E17"}, {"name": "Covaderm", "loc": "E19"}, {"name": "Culture Swab", "loc": "B4"}, {"name": "Curettes, D&E", "loc": "Q1 -> 11"}, {"name": "D-Drape", "loc": "G15"}, {"name": "Decanter, IV", "loc": "C3"}, {"name": "Decanter, Vial", "loc": "C2"}, {"name": "Defog/Fred", "loc": "P7"}, {"name": "Dermatome Blade", "loc": "H6"}, {"name": "Dermatome Mesher Plates", "loc": "H7,8,9"}, {"name": "Drain, 10-Round", "loc": "Q15"}, {"name": "Drain, 15-Fr", "loc": "R15"}, {"name": "Drain, 15-Round", "loc": "Q16"}, {"name": "Drain, 7-Round", "loc": "Q13"}, {"name": "Drain, Blake 10-Flat", "loc": "R17"}, {"name": "Drain, Blake 10-Fr", "loc": "R14"}, {"name": "Drain, Blake 7-Flat", "loc": "R16"}, {"name": "Drain, Jackson-Pratt, 10-Flat", "loc": "Q14"}, {"name": "Drain, Jackson-Pratt, 7-Flat", "loc": "Q12"}, {"name": "Dura Prep", "loc": "A6"}, {"name": "Esmark, 4\"", "loc": "H10"}, {"name": "Esmark, 6\"", "loc": "H11"}, {"name": "Eye Pads, cotton", "loc": "D24"}, {"name": "Feeding Tube, 8 Fr", "loc": "Q17"}, {"name": "Fixed Core Wire Guide", "loc": "S6"}, {"name": "Flashlight", "loc": "A3"}, {"name": "Fluid Pouch", "loc": "G11"}, {"name": "Fluid Warmer Drape", "loc": "F7"}, {"name": "Fogerty Inserts, large", "loc": "D16"}, {"name": "Fogerty Inserts, small", "loc": "D15"}, {"name": "Foley Adaptor", "loc": "P4"}, {"name": "Foley Kit, 14-Fr", "loc": "S1"}, {"name": "Foley, 2-way, 30cc", "loc": "L1 -> 8"}, {"name": "Foley, 2-way, 5cc", "loc": "J"}, {"name": "Foley, 3-way Catheter", "loc": "K9,10"}, {"name": "Foley, 3-way Catheter", "loc": "M"}, {"name": "Foley, Coude", "loc": "K1 -> 4"}, {"name": "Foley, Council Tip", "loc": "K5 -> 8"}, {"name": "Fred/Defog", "loc": "P7"}, {"name": "Gown, LG", "loc": "F12"}, {"name": "Gown, XL", "loc": "F3"}, {"name": "Gown, XXL", "loc": "F4"}, {"name": "Hover Mat", "loc": "O3"}, {"name": "Huber Needle Set", "loc": "R3,4,5"}, {"name": "Instrument Pouch/Pocket", "loc": "F8"}, {"name": "Insufflation Tubing with Smoke Evac", "loc": "A5"}, {"name": "Insufflation Tubing, no smoke evac", "loc": "A4"}, {"name": "Interceed", "loc": "D7"}, {"name": "Introducer Set, 14-Fr", "loc": "S3"}, {"name": "Introducer Set, 16-Fr", "loc": "S5"}, {"name": "Ioban", "loc": "N1"}, {"name": "Iodoform", "loc": "D17 -> 23"}, {"name": "Island Dressing, 4x10", "loc": "C19"}, {"name": "Island Dressing, 4x14", "loc": "C20"}, {"name": "Island Dressing, 4x5", "loc": "C18"}, {"name": "Isolation Bag", "loc": "G16"}, {"name": "IV Extension Tubing", "loc": "R2"}, {"name": "Jejunostomy Catheter", "loc": "R1"}, {"name": "JP Bulb", "loc": "P3"}, {"name": "Kerlix, large", "loc": "B11"}, {"name": "Kerlix, small", "loc": "B10"}, {"name": "Light Handle Covers", "loc": "B6"}, {"name": "Lube, packet", "loc": "P8"}, {"name": "Lube, tube", "loc": "Q18"}, {"name": "Lukens Trap", "loc": "B5"}, {"name": "Marker", "loc": "C7"}, {"name": "Mastisol", "loc": "E20"}, {"name": "Mepilex", "loc": "O1"}, {"name": "Mesh, Bard 3x6", "loc": "R8"}, {"name": "Mesh, Bard 6x6", "loc": "R9"}, {"name": "Micro Wipe", "loc": "E14"}, {"name": "Muscle Biopsy", "loc": "B2"}, {"name": "Myosure Seals (Strm C)", "loc": "D10"}, {"name": "Needle Board", "loc": "C4"}, {"name": "Nerve Stimulator", "loc": "A1"}, {"name": "NG Tube, Salem Sump", "loc": "S7"}, {"name": "OG Tube, 16-Fr Salem Sump", "loc": "S8"}, {"name": "OG Tube, 18-Fr Salemm Sump", "loc": "S9"}, {"name": "Packing Stripes", "loc": "D17 > 23"}, {"name": "Peanuts, Vascular", "loc": "D14"}, {"name": "Peanuts/Kittners", "loc": "D11"}, {"name": "Peezer Drainage Catheter", "loc": "N1 -> 6"}, {"name": "Penrose, 1\"", "loc": "R13"}, {"name": "Penrose, 1/2\"", "loc": "R11"}, {"name": "Penrose, 1/4\"", "loc": "R10"}, {"name": "Penrose, 3/4\"", "loc": "R12"}, {"name": "Petroleum Dressing, 1x36", "loc": "E25"}, {"name": "Petroleum Dressing, 3x18", "loc": "E26"}, {"name": "Poole Suction Tip", "loc": "G4"}, {"name": "Port, Implantable Single Lumen Venous 9.6F", "loc": "S2"}, {"name": "Qtip, cotton tip applicator", "loc": "C9"}, {"name": "Rubber Bands", "loc": "E18"}, {"name": "Safety Pin", "loc": "E15"}, {"name": "Sani Wipes", "loc": "R6"}, {"name": "Shods", "loc": "D13"}, {"name": "Skin Prep", "loc": "P5"}, {"name": "Skin Stapler", "loc": "C5"}, {"name": "Specimen Container, large/sterile", "loc": "O2"}, {"name": "Specimen Cup", "loc": "C1"}, {"name": "Staple Remover", "loc": "C6"}, {"name": "Sterile Marker", "loc": "C7"}, {"name": "Sterile Sleeve", "loc": "H3"}, {"name": "Stockinette, large", "loc": "H14"}, {"name": "Stockinette, small", "loc": "H13"}, {"name": "Stokinette, impervious", "loc": "H12"}, {"name": "Stopcock", "loc": "E11"}, {"name": "Storz Seals (Strm C)", "loc": "D10"}, {"name": "Suction Tubing", "loc": "G2"}, {"name": "Suction Tubing Connector (christmas tree)", "loc": "G7"}, {"name": "Suction Tubing Connector, 3-way", "loc": "G8"}, {"name": "Suction Tubing, extra long", "loc": "A7"}, {"name": "Surgeon Vest", "loc": "H4"}, {"name": "Surgicel", "loc": "D6"}, {"name": "Surgifoam, 2x6 cm", "loc": "D5"}, {"name": "Surgifoam, 8x12.5 cm", "loc": "D4"}, {"name": "Surgilube", "loc": "Q18"}, {"name": "Tegaderm, large", "loc": "C17"}, {"name": "Tegaderm, medium", "loc": "C16"}, {"name": "Tegaderm, small", "loc": "C15"}, {"name": "Telfa", "loc": "C21"}, {"name": "Thoracic Catheter", "loc": "I1"}, {"name": "Tonsil Sponge", "loc": "E16"}, {"name": "Towels", "loc": "G1"}, {"name": "TUR Tubing", "loc": "P2"}, {"name": "Umbilical Tape", "loc": "StrmC"}, {"name": "Urological Drape", "loc": "G14"}, {"name": "Vag Pack", "loc": "C22"}, {"name": "Vessel Loops, maxi", "loc": "D9"}, {"name": "Vessel Loops, mini", "loc": "D8"}, {"name": "Video Camera Drape", "loc": "G13"}, {"name": "Wand Drape", "loc": "H5"}, {"name": "Webril, 4\" (small)", "loc": "B8"}, {"name": "Webril, 6\" (large)", "loc": "B9"}, {"name": "Weck-cel Spears", "loc": "D12"}, {"name": "Xeroform, 1x8", "loc": "E23"}, {"name": "Xeroform, 5x9", "loc": "E24"}, {"name": "Yankauer Suction Tip, vented", "loc": "G3"}, {"name": "Zeiss Microcope Drape, OPMI", "loc": "H1"}];
+const resultsEl = document.getElementById('results');
+const qEl = document.getElementById('q');
+const countEl = document.getElementById('count');
+const clearBtn = document.getElementById('clear');
+
+function render(list){
+  resultsEl.innerHTML = '';
+  if(list.length === 0){
+    resultsEl.innerHTML = '<div class="noresults">No items found</div>';
+    countEl.textContent = 'No matches';
+    return;
+  }
+  countEl.textContent = 'Showing ' + list.length + ' item' + (list.length>1?'s':'');
+  list.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const title = document.createElement('h3');
+    title.textContent = item.name;
+    const right = document.createElement('div');
+    right.style.display = 'flex'; right.style.alignItems='center';
+    const loc = document.createElement('div');
+    loc.className = 'loc';
+    loc.textContent = item.loc;
+    const btn = document.createElement('button');
+    btn.className = 'copyBtn';
+    btn.textContent = 'Copy';
+    btn.onclick = (e) => {
+      navigator.clipboard.writeText(item.loc).then(()=> {
+        btn.textContent = 'Copied';
+        setTimeout(()=> btn.textContent='Copy',1200);
+      }).catch(()=> {
+        alert('Copy failed — location: ' + item.loc);
+      });
+      e.stopPropagation();
+    };
+    right.appendChild(loc);
+    right.appendChild(btn);
+    card.appendChild(title);
+    card.appendChild(right);
+    card.addEventListener('click', ()=> {
+      navigator.clipboard.writeText(item.loc).then(()=> {
+        card.style.transform = 'scale(0.995)';
+        setTimeout(()=> card.style.transform='scale(1)',120);
+      });
+    });
+    resultsEl.appendChild(card);
+  });
+}
+
+// simple token search
+function search(q){
+  q = q.trim().toLowerCase();
+  if(q==='') return data;
+  const terms = q.split(/\s+/).filter(Boolean);
+  return data.filter(d => {
+    const hay = (d.name + ' ' + d.loc).toLowerCase();
+    return terms.every(t => hay.includes(t));
+  });
+}
+
+qEl.addEventListener('input', (e)=> {
+  const val = e.target.value;
+  const list = search(val);
+  render(list);
+});
+
+clearBtn.addEventListener('click', ()=> { qEl.value=''; qEl.focus(); render(data); });
+
+window.addEventListener('load', ()=> {
+  render(data);
+  setTimeout(()=> qEl.focus(),300);
+});
+</script>
+</body>
+</html>
